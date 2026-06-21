@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Bazar Ranas con Pantalones</title>
+
+<!-- ===== Tipografías de marca (groovy + redonda amistosa) ===== -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<!-- ===== PapaParse: convierte el Google Sheets (texto) en datos usables ===== -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+
+<style>
+/* ============================================================
+   PALETA DE MARCA  (derivada de las fotos del bazar)
+   ============================================================ */
+:root{
+  --bg:        #0e140d;   /* casi negro con fondo verde (historias) */
+  --bg-2:      #131c12;
+  --surface:   #18241a;   /* tarjetas: musgo oscuro */
+  --surface-2: #1f3020;
+  --line:      #2c3d2b;
+
+  --green:     #8bd44f;   /* verde rana/hoja brillante (texto "LUGAR") */
+  --green-dk:  #6aa838;
+  --olive:     #6f7e36;   /* olivo del lettering "ENTREGAS" */
+  --denim:     #5b86ab;   /* azul mezclilla (los pantalones) */
+  --thread:    #d9a44b;   /* hilo dorado de la costura del jean */
+  --coral:     #e8503a;   /* rojo de los ojos de la rana (acento POP) */
+
+  --cream:     #f1eee0;   /* texto principal cálido */
+  --sage:      #a9b794;   /* texto secundario */
+
+  --radius:    18px;
+  --shadow:    0 14px 34px rgba(0,0,0,.45);
+  --maxw:      1180px;
+}
+
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  background:
+    radial-gradient(1200px 600px at 80% -10%, rgba(139,212,79,.10), transparent 60%),
+    radial-gradient(900px 500px at -10% 10%, rgba(91,134,171,.10), transparent 55%),
+    var(--bg);
+  color:var(--cream);
+  font-family:"Fredoka", system-ui, -apple-system, sans-serif;
+  font-weight:400;
+  line-height:1.5;
+  min-height:100vh;
+  -webkit-font-smoothing:antialiased;
+}
+img{display:block;max-width:100%}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+input,select{font-family:inherit}
+
+.wrap{max-width:var(--maxw);margin:0 auto;padding:0 16px}
+
+/* ============================================================
+   ENCABEZADO + LOGO
+   ============================================================ */
+.topbar{
+  position:sticky;top:0;z-index:40;
+  background:rgba(14,20,13,.86);
+  backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--line);
+}
+.brand{display:flex;align-items:center;gap:12px;padding:14px 16px;max-width:var(--maxw);margin:0 auto}
+.brand .frog{
+  width:46px;height:46px;flex:0 0 auto;border-radius:50%;
+  background:radial-gradient(circle at 35% 30%, #2a3a23, #0c1109);
+  border:2px solid var(--green);display:grid;place-items:center;font-size:24px;
+}
+.brand .name{line-height:1}
+.brand .name b{
+  font-family:"Bagel Fat One", cursive;font-weight:400;font-size:20px;letter-spacing:.3px;
+  color:var(--green); display:block;
+}
+.brand .name span{font-size:11px;color:var(--sage);letter-spacing:2px;text-transform:uppercase}
+
+/* ============================================================
+   HÉROE — franja con la "vibra" del bazar
+   ============================================================ */
+.hero{
+  position:relative;overflow:hidden;
+  border-bottom:1px solid var(--line);
+  background:
+    repeating-linear-gradient(135deg, rgba(91,134,171,.10) 0 14px, transparent 14px 28px),
+    linear-gradient(180deg, var(--bg-2), var(--bg));
+}
+.hero .wrap{padding:34px 16px 30px;position:relative;z-index:2}
+.hero h1{
+  font-family:"Bagel Fat One", cursive;font-weight:400;
+  font-size:clamp(34px, 9vw, 62px);line-height:.95;color:var(--green);
+  text-shadow:0 3px 0 var(--green-dk), 0 6px 14px rgba(0,0,0,.5);
+}
+.hero h1 .pants{color:var(--denim);}
+.hero p{margin-top:12px;color:var(--cream);font-size:clamp(15px,3.6vw,18px);max-width:34ch;font-weight:500}
+.hero .lily{position:absolute;bottom:-22px;right:-10px;font-size:120px;opacity:.10;z-index:1;transform:rotate(-8deg)}
+.hero .count{margin-top:16px;display:inline-flex;align-items:center;gap:8px;
+  background:var(--surface);border:1px solid var(--line);color:var(--sage);
+  padding:6px 12px;border-radius:999px;font-size:13px;font-weight:600}
+.hero .count b{color:var(--green)}
+
+/* listón de modo demo */
+.demo-flag{
+  display:none;margin-top:14px;align-items:center;gap:8px;
+  background:rgba(217,164,75,.12);border:1px dashed var(--thread);color:var(--thread);
+  padding:8px 14px;border-radius:12px;font-size:13px;font-weight:600;
+}
+.demo-flag.on{display:inline-flex}
+
+/* ============================================================
+   CONTROLES — buscador + filtros (costura de mezclilla = firma)
+   ============================================================ */
+.controls{
+  position:sticky;top:75px;z-index:30;
+  background:rgba(14,20,13,.92);backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--line);
+}
+.controls .wrap{display:grid;gap:10px;padding:14px 16px}
+.search{
+  display:flex;align-items:center;gap:10px;
+  background:var(--surface);border-radius:14px;padding:12px 14px;
+  outline:2px dashed transparent; transition:outline-color .15s;
+  border:1px solid var(--line);
+}
+.search:focus-within{outline-color:var(--thread)} /* costura dorada al enfocar */
+.search svg{flex:0 0 auto;opacity:.7}
+.search input{flex:1;border:none;background:none;color:var(--cream);font-size:16px;outline:none}
+.search input::placeholder{color:var(--sage)}
+
+.filters{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.filters select{
+  appearance:none;
+  background:var(--surface);color:var(--cream);
+  border:1px solid var(--line);border-radius:12px;
+  padding:11px 38px 11px 14px;font-size:14px;font-weight:600;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23a9b794' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 14px center;
+  cursor:pointer;
+}
+.filters select:focus{outline:2px solid var(--green-dk)}
+.filters .clear{margin-left:auto;color:var(--sage);font-size:13px;font-weight:600;text-decoration:underline;padding:8px}
+
+/* ============================================================
+   CUADRÍCULA DE PRENDAS
+   ============================================================ */
+.grid{
+  display:grid;gap:14px;padding:22px 16px 60px;max-width:var(--maxw);margin:0 auto;
+  grid-template-columns:repeat(2,1fr);
+}
+@media(min-width:620px){.grid{grid-template-columns:repeat(3,1fr);gap:18px}}
+@media(min-width:920px){.grid{grid-template-columns:repeat(4,1fr)}}
+
+.card{
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+  overflow:hidden;display:flex;flex-direction:column;
+  cursor:pointer;text-align:left;
+  transition:transform .18s ease, border-color .18s ease, box-shadow .18s ease;
+  opacity:0;transform:translateY(14px);
+}
+.card.in{opacity:1;transform:none}
+.card:hover{transform:translateY(-4px);border-color:var(--green-dk);box-shadow:var(--shadow)}
+.card .ph{position:relative;aspect-ratio:4/5;background:var(--surface-2);overflow:hidden}
+.card .ph img{width:100%;height:100%;object-fit:cover;transition:transform .35s}
+.card:hover .ph img{transform:scale(1.05)}
+.card .body{padding:12px 13px 14px;display:flex;flex-direction:column;gap:8px;flex:1}
+.card .pname{font-weight:600;font-size:15px;line-height:1.25;color:var(--cream)}
+.card .meta{display:flex;align-items:center;justify-content:space-between;margin-top:auto;gap:8px}
+.card .price{font-family:"Fredoka";font-weight:700;font-size:19px;color:var(--green)}
+.chip{
+  background:rgba(91,134,171,.16);color:#bcd6ec;border:1px solid rgba(91,134,171,.4);
+  padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap;
+}
+
+/* estados de carga / vacío */
+.note{grid-column:1/-1;text-align:center;padding:60px 20px;color:var(--sage)}
+.note .big{font-family:"Bagel Fat One";font-size:30px;color:var(--green);margin-bottom:8px}
+.note p{max-width:40ch;margin:0 auto;font-weight:500}
+.note .hop{font-size:46px;margin-bottom:8px;display:inline-block;animation:hop 1.1s ease-in-out infinite}
+@keyframes hop{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+
+/* ============================================================
+   MODAL DE DETALLE
+   ============================================================ */
+.overlay{
+  position:fixed;inset:0;z-index:60;background:rgba(6,9,5,.78);backdrop-filter:blur(4px);
+  display:none;align-items:flex-end;justify-content:center;
+}
+.overlay.on{display:flex}
+@media(min-width:700px){.overlay.on{align-items:center}}
+.modal{
+  background:var(--surface);width:100%;max-width:560px;max-height:92vh;overflow-y:auto;
+  border-radius:22px 22px 0 0;border:1px solid var(--line);
+  animation:rise .25s ease;
+}
+@media(min-width:700px){.modal{border-radius:22px}}
+@keyframes rise{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
+.modal .mph{position:relative;background:var(--surface-2)}
+.modal .mph img{width:100%;max-height:54vh;object-fit:contain}
+.modal .close{
+  position:absolute;top:12px;right:12px;width:38px;height:38px;border-radius:50%;
+  background:rgba(0,0,0,.55);color:#fff;font-size:20px;display:grid;place-items:center;
+}
+.modal .mbody{padding:20px 20px 24px;display:flex;flex-direction:column;gap:14px}
+.modal h2{font-size:23px;font-weight:700;line-height:1.2}
+.modal .mprice{font-family:"Fredoka";font-weight:700;font-size:30px;color:var(--green)}
+.modal .specs{display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--line);padding-top:14px}
+.modal .spec{display:flex;gap:10px;align-items:flex-start;font-size:15px}
+.modal .spec b{color:var(--sage);font-weight:600;min-width:78px}
+.modal .spec span{color:var(--cream);font-weight:500}
+
+/* botón apartar — único lugar con la costura de jean (firma) */
+.apartar{
+  margin-top:6px;width:100%;
+  background:var(--coral);color:#fff;font-weight:700;font-size:17px;
+  padding:16px;border-radius:14px;
+  outline:2px dashed rgba(255,255,255,.85);outline-offset:-7px; /* costura */
+  display:flex;align-items:center;justify-content:center;gap:9px;
+  transition:transform .12s, background .15s;
+}
+.apartar:hover{background:#d6452f}
+.apartar:active{transform:scale(.97)}
+.apartar small{display:block;font-weight:500;font-size:12px;opacity:.9;margin-top:2px}
+.apartar-hint{font-size:13px;color:var(--sage);text-align:center;margin-top:-4px}
+
+/* caja de respaldo si no se pudo copiar */
+.fallback{display:none;background:var(--bg-2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px}
+.fallback.on{display:block}
+.fallback p{font-size:12px;color:var(--sage);margin-bottom:8px}
+.fallback textarea{width:100%;background:var(--surface);color:var(--cream);border:1px solid var(--line);border-radius:8px;padding:10px;font-size:13px;resize:vertical;min-height:70px}
+
+/* aviso flotante "copiado" */
+.toast{
+  position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(120px);
+  background:var(--green);color:#0c1208;font-weight:700;font-size:14px;
+  padding:13px 20px;border-radius:14px;box-shadow:var(--shadow);z-index:80;
+  display:flex;align-items:center;gap:9px;transition:transform .3s cubic-bezier(.2,1.3,.4,1);
+}
+.toast.on{transform:translateX(-50%) translateY(0)}
+
+footer{border-top:1px solid var(--line);padding:26px 16px 40px;text-align:center;color:var(--sage);font-size:13px}
+footer a{color:var(--green);text-decoration:none;font-weight:600}
+
+@media (prefers-reduced-motion: reduce){
+  *{animation:none !important;transition:none !important}
+  .card{opacity:1;transform:none}
+}
+</style>
+</head>
+<body>
+
+<!-- ===================== ENCABEZADO ===================== -->
+<header class="topbar">
+  <div class="brand">
+    <div class="frog">🐸</div>
+    <div class="name">
+      <b>Ranas con Pantalones</b>
+      <span>Bazar</span>
+    </div>
+  </div>
+</header>
+
+<!-- ===================== HÉROE ===================== -->
+<section class="hero">
+  <div class="wrap">
+    <h1>Ropa con onda<br><span class="pants">a precio de rana</span></h1>
+    <p>Prendas únicas de segunda mano. Encuentra la tuya y apártala por DM.</p>
+    <div class="count" id="counter">Cargando el bazar…</div>
+    <div class="demo-flag" id="demoFlag">Modo demostración — conecta tu hoja para ver tus prendas reales</div>
+  </div>
+  <div class="lily">🪷</div>
+</section>
+
+<!-- ===================== CONTROLES ===================== -->
+<section class="controls">
+  <div class="wrap">
+    <label class="search">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#a9b794" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+      <input id="q" type="search" placeholder="Buscar prenda… (playera, jeans, vestido)" autocomplete="off">
+    </label>
+    <div class="filters">
+      <select id="fTalla"><option value="">Todas las tallas</option></select>
+      <select id="fPrecio">
+        <option value="">Cualquier precio</option>
+        <option value="0-150">Menos de $150</option>
+        <option value="150-300">$150 – $300</option>
+        <option value="300-500">$300 – $500</option>
+        <option value="500-99999">Más de $500</option>
+      </select>
+      <select id="fOrden">
+        <option value="">Orden: recientes</option>
+        <option value="asc">Precio: menor a mayor</option>
+        <option value="desc">Precio: mayor a menor</option>
+      </select>
+      <button class="clear" id="clearBtn">Limpiar</button>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== CUADRÍCULA ===================== -->
+<main class="grid" id="grid">
+  <div class="note"><span class="hop">🐸</span><div class="big">Un momento…</div><p>Estamos sacando las prendas del clóset.</p></div>
+</main>
+
+<footer>
+  Hecho con cariño para <b>Ranas con Pantalones</b> ·
+  <a id="igFooter" href="#" target="_blank" rel="noopener">Síguenos en Instagram</a>
+</footer>
+
+<!-- ===================== MODAL ===================== -->
+<div class="overlay" id="overlay">
+  <div class="modal" id="modal" role="dialog" aria-modal="true">
+    <div class="mph">
+      <button class="close" id="closeBtn" aria-label="Cerrar">✕</button>
+      <img id="mImg" alt="">
+    </div>
+    <div class="mbody">
+      <h2 id="mName"></h2>
+      <div class="mprice" id="mPrice"></div>
+      <div class="specs">
+        <div class="spec"><b>Talla</b><span id="mTalla"></span></div>
+        <div class="spec" id="mMedidasRow"><b>Medidas</b><span id="mMedidas"></span></div>
+      </div>
+      <button class="apartar" id="apartarBtn">
+        <span>Apartar por Instagram
+          <small>Copiamos el mensaje y abrimos el DM</small>
+        </span>
+      </button>
+      <div class="apartar-hint">Solo pega el mensaje en el chat y envíalo 💬</div>
+      <div class="fallback" id="fallback">
+        <p>Copia este mensaje a mano y pégalo en el DM:</p>
+        <textarea id="fallbackText" readonly></textarea>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast">✅ ¡Mensaje copiado! Pégalo en el DM</div>
+
+<script>
+/* ============================================================================
+   CONFIG  ·  Lo único que normalmente necesitas tocar está aquí arriba.
+   ============================================================================ */
+const CONFIG = {
+  // 1) Pega el ID de tu Google Sheets (lo que va entre /d/ y /edit en la URL).
+  //    Mientras diga "PEGA_AQUI" la página funciona en MODO DEMOSTRACIÓN.
+  SHEET_ID: "PEGA_AQUI_EL_ID_DE_TU_HOJA",
+
+  // 2) Nombres EXACTOS de las pestañas (de cada chica). El cliente NO las ve:
+  //    aquí solo sirven para juntar todo en un catálogo general.
+  PESTANAS: ["CARMEN", "REN", "ESME"],
+
+  // 3) Instagram del bazar (a donde se manda a la clienta).
+  INSTAGRAM_USER: "bazar.ranas_con_pantalones",
+  INSTAGRAM_URL:  "https://www.instagram.com/bazar.ranas_con_pantalones/",
+
+  MONEDA: "$",
+
+  // Nombres posibles de cada columna (sin importar acentos o mayúsculas).
+  // Si en tu hoja una columna se llama distinto, agrégala a la lista.
+  COLUMNAS: {
+    prenda:  ["PRENDA", "NOMBRE", "ARTICULO", "PRODUCTO"],
+    precio:  ["PRECIO CLASIFICACION", "PRECIO BASE", "PRECIO"],
+    talla:   ["TALLA", "TALLAS"],
+    medidas: ["MEDIDAS", "MEDIDA"],
+    foto:    ["FOTO", "IMAGEN", "FOTOS", "URL", "LINK"],
+    estado:  ["ESTADO", "STATUS", "DISPONIBILIDAD", "DISPONIBLE"]
+  }
+};
+
+/* ============================================================================
+   UTILIDADES
+   ============================================================================ */
+const $ = s => document.querySelector(s);
+
+// quita acentos, mayúsculas y espacios extra para comparar nombres de columnas
+const norm = s => (s || "").toString()
+  .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+  .trim().toUpperCase().replace(/\s+/g, " ");
+
+// toma el primer valor que exista entre los nombres candidatos
+function pick(row, candidates){
+  const keys = Object.keys(row);
+  for(const c of candidates){
+    const k = keys.find(k => norm(k) === norm(c));
+    if(k && row[k] != null && row[k].toString().trim() !== "") return row[k].toString().trim();
+  }
+  return "";
+}
+
+// convierte cualquier enlace de Google Drive en una imagen mostrable
+function driveImg(url){
+  if(!url) return "";
+  url = url.trim();
+  // si ya es una imagen directa, úsala tal cual
+  if(/\.(png|jpe?g|webp|gif)(\?|$)/i.test(url) && !/drive\.google/.test(url)) return url;
+  let id = "";
+  let m = url.match(/\/d\/([a-zA-Z0-9_-]{20,})/) ||   // /file/d/ID/
+          url.match(/[?&]id=([a-zA-Z0-9_-]{20,})/);    // ?id=ID
+  if(m) id = m[1];
+  else if(/^[a-zA-Z0-9_-]{20,}$/.test(url)) id = url;  // pegaron solo el ID
+  if(id) return `https://drive.google.com/thumbnail?id=${id}&sz=w1000`;
+  return url;
+}
+
+// número de precio limpio
+const toNum = s => { const n = parseFloat((s||"").replace(/[^0-9.]/g,"")); return isNaN(n)?0:n; };
+const money = n => CONFIG.MONEDA + n.toLocaleString("es-MX");
+
+// imagen de respaldo si una prenda no trae foto (SVG con la vibra del bazar)
+function placeholder(nombre){
+  const txt = (nombre||"Prenda").slice(0,22);
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='400' height='500'>
+    <defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'>
+    <stop offset='0' stop-color='#1f3020'/><stop offset='1' stop-color='#13202a'/></linearGradient></defs>
+    <rect width='400' height='500' fill='url(#g)'/>
+    <text x='200' y='240' font-size='90' text-anchor='middle'>🐸</text>
+    <text x='200' y='300' font-size='20' fill='#a9b794' text-anchor='middle' font-family='sans-serif'>${txt}</text>
+    <text x='200' y='330' font-size='13' fill='#6f7e36' text-anchor='middle' font-family='sans-serif'>sin foto aún</text>
+    </svg>`;
+  return "data:image/svg+xml;utf8," + encodeURIComponent(svg);
+}
+
+/* ============================================================================
+   CARGA DE DATOS  (junta todas las pestañas en un solo catálogo)
+   ============================================================================ */
+function gvizURL(sheetName){
+  return `https://docs.google.com/spreadsheets/d/${CONFIG.SHEET_ID}/gviz/tq?` +
+         `tqx=out:csv&sheet=${encodeURIComponent(sheetName)}`;
+}
+
+function rowToItem(row, dueña){
+  const estado = norm(pick(row, CONFIG.COLUMNAS.estado));
+  return {
+    prenda:  pick(row, CONFIG.COLUMNAS.prenda),
+    precio:  toNum(pick(row, CONFIG.COLUMNAS.precio)),
+    talla:   pick(row, CONFIG.COLUMNAS.talla),
+    medidas: pick(row, CONFIG.COLUMNAS.medidas),
+    foto:    driveImg(pick(row, CONFIG.COLUMNAS.foto)),
+    estado,
+    dueña // interno, NO se muestra al cliente
+  };
+}
+
+const esVendida = it => /VENDID/.test(it.estado);
+const esValida  = it => it.prenda && !esVendida(it);
+
+async function cargarPestana(name){
+  const res = await fetch(gvizURL(name));
+  if(!res.ok) throw new Error("Pestaña " + name);
+  const csv = await res.text();
+  const parsed = Papa.parse(csv, { header:true, skipEmptyLines:true });
+  return parsed.data.map(r => rowToItem(r, name));
+}
+
+async function cargarTodo(){
+  const esDemo = !CONFIG.SHEET_ID || /PEGA_AQUI/i.test(CONFIG.SHEET_ID);
+  if(esDemo){
+    $("#demoFlag").classList.add("on");
+    return DEMO.map(d => ({...d, foto: d.foto || placeholder(d.prenda), estado:"DISPONIBLE"}));
+  }
+  const partes = await Promise.allSettled(CONFIG.PESTANAS.map(cargarPestana));
+  let items = [];
+  partes.forEach(p => { if(p.status === "fulfilled") items = items.concat(p.value); });
+  if(items.length === 0) throw new Error("Sin datos");
+  return items;
+}
+
+/* ============================================================================
+   ESTADO + RENDER
+   ============================================================================ */
+let TODAS = [];      // catálogo completo (ya filtrado de vendidas)
+let VISTA = [];      // lo que se ve tras buscar/filtrar
+
+function render(list){
+  const grid = $("#grid");
+  if(list.length === 0){
+    grid.innerHTML = `<div class="note"><div class="big">Nada por aquí 🐸</div>
+      <p>No encontramos prendas con esos filtros. Prueba con otra talla o limpia la búsqueda.</p></div>`;
+    return;
+  }
+  grid.innerHTML = "";
+  list.forEach((it, i) => {
+    const card = document.createElement("button");
+    card.className = "card";
+    card.innerHTML = `
+      <div class="ph"><img loading="lazy" src="${it.foto || placeholder(it.prenda)}" alt="${it.prenda}"
+        onerror="this.src='${placeholder(it.prenda)}'"></div>
+      <div class="body">
+        <div class="pname">${it.prenda}</div>
+        <div class="meta">
+          <span class="price">${money(it.precio)}</span>
+          ${it.talla ? `<span class="chip">Talla ${it.talla}</span>` : ""}
+        </div>
+      </div>`;
+    card.addEventListener("click", () => abrirModal(it));
+    grid.appendChild(card);
+    requestAnimationFrame(() => setTimeout(() => card.classList.add("in"), i * 35));
+  });
+}
+
+function aplicarFiltros(){
+  const q = norm($("#q").value);
+  const talla = $("#fTalla").value;
+  const precio = $("#fPrecio").value;
+  const orden = $("#fOrden").value;
+
+  VISTA = TODAS.filter(it => {
+    if(q && !norm(it.prenda).includes(q) && !norm(it.medidas).includes(q)) return false;
+    if(talla && it.talla !== talla) return false;
+    if(precio){
+      const [min,max] = precio.split("-").map(Number);
+      if(it.precio < min || it.precio > max) return false;
+    }
+    return true;
+  });
+
+  if(orden === "asc")  VISTA.sort((a,b)=>a.precio-b.precio);
+  if(orden === "desc") VISTA.sort((a,b)=>b.precio-a.precio);
+
+  render(VISTA);
+}
+
+function llenarTallas(){
+  const tallas = [...new Set(TODAS.map(i=>i.talla).filter(Boolean))]
+    .sort((a,b)=>a.localeCompare(b,'es',{numeric:true}));
+  const sel = $("#fTalla");
+  tallas.forEach(t => { const o=document.createElement("option"); o.value=t; o.textContent="Talla "+t; sel.appendChild(o); });
+}
+
+/* ============================================================================
+   MODAL + APARTAR
+   ============================================================================ */
+let actual = null;
+
+function abrirModal(it){
+  actual = it;
+  $("#mImg").src = it.foto || placeholder(it.prenda);
+  $("#mImg").onerror = function(){ this.src = placeholder(it.prenda); };
+  $("#mName").textContent = it.prenda;
+  $("#mPrice").textContent = money(it.precio);
+  $("#mTalla").textContent = it.talla || "Única / consultar";
+  if(it.medidas){ $("#mMedidas").textContent = it.medidas; $("#mMedidasRow").style.display="flex"; }
+  else { $("#mMedidasRow").style.display="none"; }
+  $("#fallback").classList.remove("on");
+  $("#overlay").classList.add("on");
+  document.body.style.overflow = "hidden";
+}
+function cerrarModal(){ $("#overlay").classList.remove("on"); document.body.style.overflow=""; actual=null; }
+
+function mensajeApartar(it){
+  return `¡Hola! Me interesa la prenda: ${it.prenda}, Talla: ${it.talla || "(consultar)"}. ¿Sigue disponible para coordinar entrega?`;
+}
+
+async function apartar(){
+  if(!actual) return;
+  const msg = mensajeApartar(actual);
+  let copiado = false;
+  try{
+    await navigator.clipboard.writeText(msg);
+    copiado = true;
+  }catch(e){ copiado = false; }
+
+  if(copiado){
+    mostrarToast();
+  }else{
+    // respaldo: mostrar el texto para copiar a mano
+    $("#fallbackText").value = msg;
+    $("#fallback").classList.add("on");
+    $("#fallbackText").select();
+  }
+  // abrir Instagram (pequeña pausa para que el portapapeles se asiente)
+  setTimeout(() => window.open(CONFIG.INSTAGRAM_URL, "_blank", "noopener"), copiado ? 450 : 0);
+}
+
+let toastT;
+function mostrarToast(){
+  const t = $("#toast"); t.classList.add("on");
+  clearTimeout(toastT); toastT = setTimeout(()=>t.classList.remove("on"), 3200);
+}
+
+/* ============================================================================
+   ARRANQUE
+   ============================================================================ */
+async function init(){
+  $("#igFooter").href = CONFIG.INSTAGRAM_URL;
+
+  // eventos UI
+  $("#q").addEventListener("input", aplicarFiltros);
+  $("#fTalla").addEventListener("change", aplicarFiltros);
+  $("#fPrecio").addEventListener("change", aplicarFiltros);
+  $("#fOrden").addEventListener("change", aplicarFiltros);
+  $("#clearBtn").addEventListener("click", () => {
+    $("#q").value=""; $("#fTalla").value=""; $("#fPrecio").value=""; $("#fOrden").value="";
+    aplicarFiltros();
+  });
+  $("#closeBtn").addEventListener("click", cerrarModal);
+  $("#overlay").addEventListener("click", e => { if(e.target.id==="overlay") cerrarModal(); });
+  document.addEventListener("keydown", e => { if(e.key==="Escape") cerrarModal(); });
+  $("#apartarBtn").addEventListener("click", apartar);
+
+  try{
+    const items = await cargarTodo();
+    TODAS = items.filter(esValida);
+    llenarTallas();
+    VISTA = TODAS.slice();
+    render(VISTA);
+    $("#counter").innerHTML = `<b>${TODAS.length}</b>&nbsp;prendas disponibles`;
+  }catch(err){
+    $("#counter").textContent = "No pudimos cargar el catálogo";
+    $("#grid").innerHTML = `<div class="note"><div class="big">Ups 🐸</div>
+      <p>No pudimos leer la hoja. Revisa que esté compartida como
+      <b>“Cualquier persona con el enlace: Lector”</b> y que las pestañas se llamen igual que en la configuración.</p></div>`;
+    console.error(err);
+  }
+}
+
+/* ============================================================================
+   DATOS DE DEMOSTRACIÓN  (solo se usan mientras no conectes tu hoja)
+   ============================================================================ */
+const DEMO = [
+  { prenda:"Short cargo gris", precio:180, talla:"M",  medidas:"Cintura 78cm · Largo 40cm" },
+  { prenda:"Blusa floral mangas", precio:150, talla:"S",  medidas:"Busto 90cm · Largo 60cm" },
+  { prenda:"Cardigan azul marino", precio:240, talla:"M",  medidas:"Busto 96cm · Largo 58cm" },
+  { prenda:"Jeans mom vintage", precio:320, talla:"28", medidas:"Cintura 72cm · Largo 98cm" },
+  { prenda:"Playera oversize verde", precio:120, talla:"L",  medidas:"Largo 70cm · Hombros sueltos" },
+  { prenda:"Vestido midi flores", precio:380, talla:"S",  medidas:"Busto 88cm · Largo 110cm" },
+  { prenda:"Chamarra de mezclilla", precio:450, talla:"M",  medidas:"Busto 100cm · Largo 60cm" },
+  { prenda:"Falda plisada caqui", precio:200, talla:"S",  medidas:"Cintura 68cm · Largo 50cm" },
+  { prenda:"Suéter tejido beige", precio:260, talla:"L",  medidas:"Busto 104cm · Largo 64cm" },
+  { prenda:"Top básico negro", precio:90,  talla:"XS", medidas:"Busto 82cm · Largo 48cm" },
+  { prenda:"Pantalón de vestir", precio:540, talla:"30", medidas:"Cintura 80cm · Largo 102cm" },
+  { prenda:"Camisa a cuadros", precio:170, talla:"M",  medidas:"Busto 98cm · Largo 72cm" },
+];
+
+init();
+</script>
+</body>
+</html>
